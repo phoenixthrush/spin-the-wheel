@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Random Wheel</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f7f7f8;
+      background: #111318;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #252a36, #111318 60%);
+    }
+
+    main {
+      width: min(960px, 100%);
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(260px, 360px);
+      gap: 40px;
+      align-items: center;
+    }
+
+    h1,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: clamp(1.8rem, 5vw, 2.7rem);
+    }
+
+    button,
+    input {
+      min-height: 44px;
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .wheel-container {
+      position: relative;
+      width: min(100%, 560px);
+      aspect-ratio: 1;
+      margin-inline: auto;
+      filter: drop-shadow(0 20px 30px #0007);
+    }
+
+    .wheel-button {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      overflow: hidden;
+      border: 8px solid #f4f4f5;
+      border-radius: 50%;
+      background: #20242d;
+      touch-action: manipulation;
+    }
+
+    .wheel-button:focus-visible {
+      outline: 4px solid #79b8ff;
+      outline-offset: 6px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .pointer {
+      position: absolute;
+      z-index: 1;
+      top: -7px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      transform: translateX(-50%);
+      border-top: 36px solid #fff;
+      border-right: 18px solid transparent;
+      border-left: 18px solid transparent;
+      filter: drop-shadow(0 3px 2px #0008);
+      pointer-events: none;
+    }
+
+    .status {
+      min-height: 52px;
+      margin: 20px 0 0;
+      display: grid;
+      place-items: center;
+      color: #b7bdc9;
+      text-align: center;
+    }
+
+    .status strong {
+      color: #fff;
+      font-size: 1.35rem;
+    }
+
+    .status.error {
+      color: #ff9c9c;
+    }
+
+    .source {
+      margin: 12px 0 0;
+      color: #7f8797;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    .panel {
+      padding: 24px;
+      border: 1px solid #ffffff1f;
+      border-radius: 18px;
+      background: #1b1e26e8;
+      box-shadow: 0 16px 45px #0005;
+    }
+
+    .intro {
+      margin-bottom: 24px;
+      color: #b7bdc9;
+    }
+
+    form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-group {
+      flex: 1;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 0 12px;
+      border: 1px solid #ffffff30;
+      border-radius: 10px;
+      color: inherit;
+      background: #111318;
+    }
+
+    input:focus {
+      border-color: transparent;
+      outline: 2px solid #79b8ff;
+    }
+
+    .add-button,
+    .clear-button {
+      padding: 0 15px;
+      border: 0;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .add-button {
+      align-self: end;
+      color: #15171c;
+      background: #f7f7f8;
+    }
+
+    .clear-button {
+      color: #b7bdc9;
+      background: transparent;
+    }
+
+    .list-header {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .count {
+      color: #b7bdc9;
+      font-size: 0.9rem;
+    }
+
+    ul {
+      max-height: 245px;
+      margin: 8px 0 0;
+      padding: 0;
+      overflow: auto;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 4px 7px 10px;
+      border-bottom: 1px solid #ffffff12;
+    }
+
+    .choice-name {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .remove-button {
+      width: 34px;
+      min-height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      color: #b7bdc9;
+      background: transparent;
+      font-size: 1.25rem;
+    }
+
+    .remove-button:hover:not(:disabled) {
+      color: #fff;
+      background: #ffffff12;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 20px 14px;
+      }
+
+      main {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .wheel-container {
+        max-width: 480px;
+      }
+
+      .panel {
+        padding: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wheel-container {
+        filter: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <section aria-label="Wheel">
+      <div class="wheel-container">
+        <div class="pointer" aria-hidden="true"></div>
+        <button class="wheel-button" id="wheelButton" type="button" aria-label="Spin the wheel">
+          <canvas id="wheel" width="560" height="560"></canvas>
+        </button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">Click the wheel to spin</p>
+      <p class="source">Selection uses RANDOM.ORG atmospheric-noise randomness.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="pageTitle">
+      <h1 id="pageTitle">Random Wheel</h1>
+      <p class="intro">Add some choices, then click the wheel.</p>
+
+      <form id="choiceForm">
+        <div class="input-group">
+          <label for="choiceInput">New choice</label>
+          <input id="choiceInput" maxlength="100" autocomplete="off" placeholder="Type something…" required>
+        </div>
+        <button class="add-button" id="addButton" type="submit">Add</button>
+      </form>
+
+      <div class="list-header">
+        <span class="count" id="choiceCount"></span>
+        <button class="clear-button" id="clearButton" type="button">Clear all</button>
+      </div>
+      <ul id="choiceList" aria-label="Choices"></ul>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const ui = {
+      wheel: document.querySelector("#wheel"),
+      wheelButton: document.querySelector("#wheelButton"),
+      status: document.querySelector("#status"),
+      form: document.querySelector("#choiceForm"),
+      input: document.querySelector("#choiceInput"),
+      addButton: document.querySelector("#addButton"),
+      clearButton: document.querySelector("#clearButton"),
+      list: document.querySelector("#choiceList"),
+      count: document.querySelector("#choiceCount")
+    };
+
+    const context = ui.wheel.getContext("2d");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const choices = ["Pizza", "Tacos", "Sushi", "Pasta"];
+
+    const FULL_CIRCLE = Math.PI * 2;
+    const INITIAL_SPEED = 7;
+    const LANDING_SPEED = 5;
+    const CLICK_ACCELERATION = 4;
+    const MAX_SPEED = 40;
+    const MAX_FRAME_TIME = 0.04;
+    const SLICE_EDGE_MARGIN = 0.15;
+    const RANDOM_POSITIONS_PER_CHOICE = 10000;
+    const RANDOM_URL = "https://www.random.org/integers/";
+
+    let angle = 0;
+    let speed = 0;
+    let spinning = false;
+    let lastClickTime = 0;
+    let animationFrame = 0;
+
+    function setStatus(message, isError = false) {
+      ui.status.classList.toggle("error", isError);
+      ui.status.textContent = message;
+    }
+
+    function showResult(choice) {
+      const result = document.createElement("strong");
+      result.textContent = choice;
+      ui.status.classList.remove("error");
+      ui.status.replaceChildren("Selected: ", result);
+    }
+
+    function defaultStatus() {
+      return choices.length >= 2 ? "Click the wheel to spin" : "Add at least two choices";
+    }
+
+    function sliceColor(index) {
+      return `hsl(${(index * 137.5 + 12) % 360} 72% 55%)`;
+    }
+
+    function shortenText(text, maxWidth) {
+      if (context.measureText(text).width <= maxWidth) return text;
+
+      let shortened = text;
+      while (shortened.length > 1 && context.measureText(`${shortened}…`).width > maxWidth) {
+        shortened = shortened.slice(0, -1);
+      }
+      return `${shortened}…`;
+    }
+
+    function drawEmptyWheel(center, radius, size) {
+      context.beginPath();
+      context.arc(center, center, radius, 0, FULL_CIRCLE);
+      context.fillStyle = "#292d37";
+      context.fill();
+
+      context.fillStyle = "#aab0bc";
+      context.font = `600 ${size * 0.045}px system-ui`;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText("Add choices", center, center);
+    }
+
+    function drawSlice(choice, index, center, radius, size, sliceAngle, fontSize) {
+      const start = angle - Math.PI / 2 + index * sliceAngle;
+
+      context.beginPath();
+      context.moveTo(center, center);
+      context.arc(center, center, radius, start, start + sliceAngle);
+      context.closePath();
+      context.fillStyle = sliceColor(index);
+      context.fill();
+      context.strokeStyle = "#ffffff55";
+      context.lineWidth = Math.max(1, size / 280);
+      context.stroke();
+
+      context.save();
+      context.translate(center, center);
+      context.rotate(start + sliceAngle / 2);
+      context.fillStyle = "#fff";
+      context.shadowColor = "#000a";
+      context.shadowBlur = 3;
+      context.font = `700 ${fontSize}px system-ui`;
+      context.textAlign = "right";
+      context.textBaseline = "middle";
+      context.fillText(shortenText(choice, radius * 0.65), radius - size * 0.055, 0);
+      context.restore();
+    }
+
+    function drawHub(center, size) {
+      context.beginPath();
+      context.arc(center, center, size * 0.075, 0, FULL_CIRCLE);
+      context.fillStyle = "#f7f7f8";
+      context.fill();
+
+      context.beginPath();
+      context.arc(center, center, size * 0.033, 0, FULL_CIRCLE);
+      context.fillStyle = "#252933";
+      context.fill();
+    }
+
+    function drawWheel() {
+      const size = ui.wheel.width;
+      const center = size / 2;
+      const radius = center - 5;
+      context.clearRect(0, 0, size, size);
+
+      if (!choices.length) {
+        drawEmptyWheel(center, radius, size);
+        return;
+      }
+
+      const sliceAngle = FULL_CIRCLE / choices.length;
+      const scale = size / 560;
+      const fontSize = Math.max(12, Math.min(24, 190 / choices.length + 10)) * scale;
+
+      choices.forEach((choice, index) => {
+        drawSlice(choice, index, center, radius, size, sliceAngle, fontSize);
+      });
+      drawHub(center, size);
+    }
+
+    function resizeWheel() {
+      const width = ui.wheel.getBoundingClientRect().width;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const size = Math.round(width * pixelRatio);
+
+      if (ui.wheel.width !== size || ui.wheel.height !== size) {
+        ui.wheel.width = size;
+        ui.wheel.height = size;
+      }
+      drawWheel();
+    }
+
+    function renderChoices() {
+      const fragment = document.createDocumentFragment();
+
+      choices.forEach((choice, index) => {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        const removeButton = document.createElement("button");
+
+        name.className = "choice-name";
+        name.textContent = choice;
+        name.title = choice;
+
+        removeButton.className = "remove-button";
+        removeButton.type = "button";
+        removeButton.textContent = "×";
+        removeButton.dataset.index = index;
+        removeButton.disabled = spinning;
+        removeButton.setAttribute("aria-label", `Remove ${choice}`);
+
+        item.append(name, removeButton);
+        fragment.append(item);
+      });
+
+      ui.list.replaceChildren(fragment);
+      ui.count.textContent = `${choices.length} choice${choices.length === 1 ? "" : "s"}`;
+      ui.clearButton.disabled = spinning || choices.length === 0;
+    }
+
+    function refreshChoices() {
+      renderChoices();
+      drawWheel();
+    }
+
+    function lockEditor(locked) {
+      ui.input.disabled = locked;
+      ui.addButton.disabled = locked;
+      ui.wheelButton.setAttribute(
+        "aria-label",
+        locked ? "Spin faster; selection stays locked" : "Spin the wheel"
+      );
+      renderChoices();
+    }
+
+    async function getRandomSelection(choiceCount) {
+      const maximum = choiceCount * RANDOM_POSITIONS_PER_CHOICE - 1;
+      const query = new URLSearchParams({
+        num: "1",
+        min: "0",
+        max: String(maximum),
+        col: "1",
+        base: "10",
+        format: "plain",
+        rnd: "new"
+      });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+
+      try {
+        const response = await fetch(`${RANDOM_URL}?${query}`, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          throw new Error(`RANDOM.ORG returned HTTP ${response.status}`);
+        }
+
+        const body = (await response.text()).trim();
+        if (body.startsWith("Error:")) throw new Error(body);
+
+        const value = Number(body);
+        if (!Number.isInteger(value) || value < 0 || value > maximum) {
+          throw new Error("RANDOM.ORG returned an invalid number");
+        }
+
+        const offset = value % RANDOM_POSITIONS_PER_CHOICE;
+        const position = offset / (RANDOM_POSITIONS_PER_CHOICE - 1);
+        return {
+          index: Math.floor(value / RANDOM_POSITIONS_PER_CHOICE),
+          position: SLICE_EDGE_MARGIN + position * (1 - 2 * SLICE_EDGE_MARGIN)
+        };
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    function elapsedSeconds(previous, current) {
+      return Math.min((current - previous) / 1000, MAX_FRAME_TIME);
+    }
+
+    function animateWhileLoading(previousTime) {
+      if (!spinning) return;
+
+      const now = performance.now();
+      const elapsed = elapsedSeconds(previousTime, now);
+      speed = Math.max(LANDING_SPEED, speed * Math.exp(-0.18 * elapsed));
+      angle += speed * elapsed;
+      drawWheel();
+      animationFrame = requestAnimationFrame(() => animateWhileLoading(now));
+    }
+
+    function coastUntilSlow() {
+      return new Promise(resolve => {
+        let previousTime = performance.now();
+
+        function animate(now) {
+          const elapsed = elapsedSeconds(previousTime, now);
+          previousTime = now;
+
+          if (now - lastClickTime > 160) {
+            speed *= Math.exp(-1.15 * elapsed);
+          }
+          angle += speed * elapsed;
+          drawWheel();
+
+          if (speed > LANDING_SPEED || now - lastClickTime < 260) {
+            animationFrame = requestAnimationFrame(animate);
+          } else {
+            resolve();
+          }
+        }
+
+        animationFrame = requestAnimationFrame(animate);
+      });
+    }
+
+    function settleOn(selection) {
+      return new Promise(resolve => {
+        const startTime = performance.now();
+        const startSpeed = speed;
+        const startAngle = angle;
+        const sliceAngle = FULL_CIRCLE / choices.length;
+        const selectedAngle = -(selection.index + selection.position) * sliceAngle;
+        const normalizedTarget = (selectedAngle % FULL_CIRCLE + FULL_CIRCLE) % FULL_CIRCLE;
+        const normalizedStart = (startAngle % FULL_CIRCLE + FULL_CIRCLE) % FULL_CIRCLE;
+        const distance = (normalizedTarget - normalizedStart + FULL_CIRCLE) % FULL_CIRCLE + FULL_CIRCLE;
+        const duration = reducedMotion.matches
+          ? 500
+          : Math.min(5000, Math.max(1800, (2 * distance / startSpeed) * 1000));
+
+        function animate(now) {
+          if (lastClickTime > startTime) {
+            resolve(false);
+            return;
+          }
+
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 2 * progress - progress * progress;
+          angle = startAngle + distance * eased;
+          speed = startSpeed * (1 - progress);
+          drawWheel();
+
+          if (progress < 1) {
+            animationFrame = requestAnimationFrame(animate);
+          } else {
+            angle %= FULL_CIRCLE;
+            speed = 0;
+            resolve(true);
+          }
+        }
+
+        animationFrame = requestAnimationFrame(animate);
+      });
+    }
+
+    async function finishSpin(selection) {
+      while (true) {
+        await coastUntilSlow();
+        if (await settleOn(selection)) return;
+      }
+    }
+
+    function accelerate() {
+      speed = Math.min(MAX_SPEED, speed + CLICK_ACCELERATION);
+      lastClickTime = performance.now();
+      setStatus("The selection stays locked.");
+    }
+
+    async function spin() {
+      if (spinning) {
+        accelerate();
+        return;
+      }
+      if (choices.length < 2) {
+        setStatus("Add at least two choices first.", true);
+        return;
+      }
+
+      spinning = true;
+      speed = INITIAL_SPEED;
+      lastClickTime = performance.now();
+      lockEditor(true);
+      setStatus("Getting randomness from RANDOM.ORG…");
+      animationFrame = requestAnimationFrame(animateWhileLoading);
+
+      try {
+        const selection = await getRandomSelection(choices.length);
+        cancelAnimationFrame(animationFrame);
+        setStatus("The selection stays locked.");
+        await finishSpin(selection);
+        showResult(choices[selection.index]);
+      } catch (error) {
+        cancelAnimationFrame(animationFrame);
+        const message = error.name === "AbortError"
+          ? "RANDOM.ORG took too long to respond. Try again."
+          : `Could not reach RANDOM.ORG: ${error.message}`;
+        setStatus(message, true);
+      } finally {
+        spinning = false;
+        speed = 0;
+        lockEditor(false);
+        drawWheel();
+      }
+    }
+
+    ui.form.addEventListener("submit", event => {
+      event.preventDefault();
+      const choice = ui.input.value.trim();
+      if (!choice) return;
+
+      choices.push(choice);
+      ui.input.value = "";
+      setStatus(defaultStatus());
+      refreshChoices();
+      ui.input.focus();
+    });
+
+    ui.list.addEventListener("click", event => {
+      const button = event.target.closest("button[data-index]");
+      if (!button || spinning) return;
+
+      choices.splice(Number(button.dataset.index), 1);
+      setStatus(defaultStatus());
+      refreshChoices();
+    });
+
+    ui.clearButton.addEventListener("click", () => {
+      choices.length = 0;
+      setStatus(defaultStatus());
+      refreshChoices();
+      ui.input.focus();
+    });
+
+    ui.wheelButton.addEventListener("click", spin);
+    ui.wheelButton.disabled = false;
+    new ResizeObserver(resizeWheel).observe(ui.wheel);
+    renderChoices();
+    resizeWheel();
+  </script>
+</body>
+
+</html>
